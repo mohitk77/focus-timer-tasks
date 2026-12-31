@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-phase="focus">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Tempo is a calm, accessible Pomodoro focus timer, task queue, ambient sound mixer, scratchpad, and daily progress tracker with local persistence."
+    />
+    <title>Tempo — Focus Timer &amp; Tasks</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23B9380C'/%3E%3Ccircle cx='32' cy='34' r='18' fill='none' stroke='%23FFFFFF' stroke-width='5'/%3E%3Cpath d='M32 34V22M26 11h12' stroke='%23FFFFFF' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <div class="app-shell">
+      <header class="site-header">
+        <div class="brand-group">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+              <circle cx="14" cy="15.5" r="9.5" stroke="currentColor" stroke-width="2.2" />
+              <path
+                d="M14 15.5V10.2M10.5 3.5h7"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">Tempo</h1>
+            <p class="brand-subtitle">Focus timer, tasks &amp; daily rhythm</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="stats-pill" aria-label="Today's focus summary">
+            <span class="stats-pill__dot" aria-hidden="true"></span>
+            <span id="daily-stats-text">0 sessions · 0 min today</span>
+          </div>
+          <button
+            id="theme-toggle"
+            class="icon-button"
+            type="button"
+            aria-pressed="false"
+            aria-label="Switch to dark theme"
+          >
+            <svg
+              id="theme-icon-moon"
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <svg
+              id="theme-icon-sun"
+              class="hidden"
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="2" />
+              <path
+                d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-stack">
+        <div class="workspace-grid">
+          <section class="panel timer-panel" aria-labelledby="timer-heading">
+            <div class="panel-header timer-panel__header">
+              <h2 id="timer-heading" class="panel-title">Session</h2>
+              <div class="mode-tabs" role="tablist" aria-label="Timer mode">
+                <button
+                  id="tab-focus"
+                  class="mode-tab"
+                  type="button"
+                  role="tab"
+                  data-mode="focus"
+                  aria-selected="true"
+                  tabindex="0"
+                >
+                  Focus
+                </button>
+                <button
+                  id="tab-shortBreak"
+                  class="mode-tab"
+                  type="button"
+                  role="tab"
+                  data-mode="shortBreak"
+                  aria-selected="false"
+                  tabindex="-1"
+                >
+                  Short break
+                </button>
+                <button
+                  id="tab-longBreak"
+                  class="mode-tab"
+                  type="button"
+                  role="tab"
+                  data-mode="longBreak"
+                  aria-selected="false"
+                  tabindex="-1"
+                >
+                  Long break
+                </button>
+              </div>
+            </div>
+
+            <div class="timer-stage">
+              <div class="timer-ring-wrap">
+                <svg
+                  class="timer-ring"
+                  viewBox="0 0 240 240"
+                  width="264"
+                  height="264"
+                  aria-hidden="true"
+                >
+                  <circle class="timer-ring__track" cx="120" cy="120" r="104" />
+                  <circle
+                    id="timer-ring-progress"
+                    class="timer-ring__progress"
+                    cx="120"
+                    cy="120"
+                    r="104"
+                  />
+                </svg>
+                <div class="timer-readout-center">
+                  <p id="timer-phase-label" class="timer-phase-label">Deep work</p>
+                  <p
+                    id="timer-display"
+                    class="timer-display"
+                    role="timer"
+                    aria-live="off"
+                    aria-label="25 minutes 0 seconds remaining"
+                  >
+                    25:00
+                  </p>
+                  <div
+                    id="cycle-dots"
+                    class="cycle-dots"
+                    role="img"
+                    aria-label="0 of 4 focus sessions completed in current cycle"
+                  ></div>
+                </div>
+              </div>
+
+              <div class="active-task-banner">
+                <span class="active-task-banner__label">Working on</span>
+                <p id="active-task-title" class="active-task-banner__title">
+                  Draft weekly priorities
+                </p>
+              </div>
+
+              <div class="timer-controls">
+                <button id="timer-reset-btn" class="button button--secondary" type="button">
+                  Reset
+                </button>
+                <button id="timer-start-btn" class="button button--primary" type="button">
+                  Start focus
+                </button>
+                <button
+                  id="timer-skip-btn"
+                  class="button button--secondary"
+                  type="button"
+                  aria-label="Skip to next timer phase"
+                >
+                  Skip
+                </button>
+              </div>
+
+              <button
+                id="timer-complete-btn"
+                class="button button--ghost complete-session-btn"
+                type="button"
+                aria-label="Complete current focus session early and log it"
+              >
+                Finish &amp; log session
+              </button>
+            </div>
+
+            <div class="ambient-panel" aria-label="Ambient sound mixer">
+              <div class="ambient-header">
+                <span class="ambient-label">Ambient sound</span>
+                <span id="ambient-volume-value" class="ambient-value">40%</span>
+              </div>
+              <div class="ambient-buttons" role="group" aria-label="Ambient soundscape">
+                <button class="ambient-chip" type="button" data-ambient="off" aria-pressed="true">
+                  Off
+                </button>
+                <button class="ambient-chip" type="button" data-ambient="rain" aria-pressed="false">
+                  Rain
+                </button>
+                <button class="ambient-chip" type="button" data-ambient="brown" aria-pressed="false">
+                  Brown noise
+                </button>
+                <button class="ambient-chip" type="button" data-ambient="cafe" aria-pressed="false">
+                  Cafe
+                </button>
+              </div>
+              <div class="ambient-volume-row">
+                <label class="field__label" for="ambient-volume-input">Volume</label>
+                <input
+                  id="ambient-volume-input"
+                  class="volume-slider"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value="40"
+                />
+              </div>
+            </div>
+
+            <details id="settings-panel" class="settings-drawer">
+              <summary class="settings-summary">
+                <span>Timer preferences</span>
+                <svg
+                  class="settings-summary__chevron"
+                  viewBox="0 0 20 20"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="m5 7.5 5 5 5-5"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </summary>
+              <form id="settings-form" class="settings-form" novalidate>
+                <div class="settings-grid">
+                  <div class="field">
+                    <label class="field__label" for="setting-focus-minutes">Focus (min)</label>
+                    <input
+                      id="setting-focus-minutes"
+                      class="input"
+                      type="number"
+                      min="1"
+                      max="90"
+                      value="25"
+                    />
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="setting-short-minutes">Short (min)</label>
+                    <input
+                      id="setting-short-minutes"
+                      class="input"
+                      type="number"
+                      min="1"
+                      max="30"
+                      value="5"
+                    />
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="setting-long-minutes">Long (min)</label>
+                    <input
+                      id="setting-long-minutes"
+                      class="input"
+                      type="number"
+                      min="1"
+                      max="60"
+                      value="15"
+                    />
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="setting-cycle-count">Cycle length</label>
+                    <input
+                      id="setting-cycle-count"
+                      class="input"
+                      type="number"
+                      min="2"
+                      max="8"
+                      value="4"
+                    />
+                  </div>
+                  <div class="field settings-grid__full">
+                    <label class="field__label" for="setting-daily-goal">Daily goal (sessions)</label>
+                    <input
+                      id="setting-daily-goal"
+                      class="input"
+                      type="number"
+                      min="1"
+                      max="24"
+                      value="8"
+                    />
+                  </div>
+                </div>
+                <div class="settings-toggles">
+                  <label class="toggle-row" for="setting-auto-start">
+                    <input id="setting-auto-start" type="checkbox" />
+                    <span>Auto-start next phase when timer finishes</span>
+                  </label>
+                  <label class="toggle-row" for="setting-sound">
+                    <input id="setting-sound" type="checkbox" checked />
+                    <span>Play gentle chime when a session ends</span>
+                  </label>
+                </div>
+                <div class="settings-actions">
+                  <button class="button button--secondary" type="submit">Apply preferences</button>
+                </div>
+              </form>
+            </details>
+          </section>
+
+          <section class="panel tasks-panel" aria-labelledby="tasks-heading">
+            <div class="panel-header">
+              <div>
+                <h2 id="tasks-heading" class="panel-title">Tasks</h2>
+                <p id="task-summary-text" class="panel-subtitle">3 active · 0 completed</p>
+              </div>
+              <button
+                id="clear-completed-btn"
+                class="button button--ghost hidden"
+                type="button"
+              >
+                Clear done
+              </button>
+            </div>
+
+            <form id="task-form" class="task-form" novalidate>
+              <div class="field task-form__title">
+                <label class="field__label" for="task-title-input">New task</label>
+                <input
+                  id="task-title-input"
+                  class="input"
+                  type="text"
+                  maxlength="140"
+                  placeholder="What will you focus on next?"
+                  autocomplete="off"
+                  required
+                />
+              </div>
+              <div class="task-form__meta">
+                <div class="field">
+                  <label class="field__label" for="task-priority-input">Priority</label>
+                  <select id="task-priority-input" class="input select-input">
+                    <option value="high">High</option>
+                    <option value="normal" selected>Normal</option>
+                    <option value="low">Low</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="task-estimate-input">Sessions</label>
+                  <input
+                    id="task-estimate-input"
+                    class="input"
+                    type="number"
+                    min="1"
+                    max="8"
+                    value="1"
+                  />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="task-tag-input">Tag</label>
+                  <input
+                    id="task-tag-input"
+                    class="input"
+                    type="text"
+                    maxlength="24"
+                    list="tag-suggestions"
+                    placeholder="Optional"
+                    autocomplete="off"
+                  />
+                  <datalist id="tag-suggestions">
+                    <option value="Work"></option>
+                    <option value="Study"></option>
+                    <option value="Admin"></option>
+                    <option value="Personal"></option>
+                    <option value="Health"></option>
+                  </datalist>
+                </div>
+              </div>
+              <div class="task-form__actions">
+                <p id="task-form-error" class="form-error hidden" role="alert"></p>
+                <button class="button button--primary task-form__submit" type="submit">
+                  Add task
+                </button>
+              </div>
+            </form>
+
+            <div class="task-toolbar">
+              <div class="field search-field">
+                <input
+                  id="task-search-input"
+                  class="input search-input"
+                  type="search"
+                  aria-label="Search tasks"
+                  placeholder="Filter tasks or tags (press /)"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="toolbar-controls">
+                <div class="filter-group" role="group" aria-label="Filter tasks by status">
+                  <button
+                    class="filter-chip"
+                    type="button"
+                    data-filter="all"
+                    aria-pressed="true"
+                  >
+                    All
+                  </button>
+                  <button
+                    class="filter-chip"
+                    type="button"
+                    data-filter="active"
+                    aria-pressed="false"
+                  >
+                    Active
+                  </button>
+                  <button
+                    class="filter-chip"
+                    type="button"
+                    data-filter="done"
+                    aria-pressed="false"
+                  >
+                    Done
+                  </button>
+                </div>
+                <div class="field sort-field">
+                  <select
+                    id="task-sort-select"
+                    class="input select-input"
+                    aria-label="Sort tasks"
+                  >
+                    <option value="priority">Sort: Priority</option>
+                    <option value="newest">Sort: Newest</option>
+                    <option value="manual">Sort: Manual</option>
+                  </select>
+                </div>
+              </div>
+              <div id="tag-filter-row" class="tag-filter-row hidden" role="group" aria-label="Filter tasks by tag"></div>
+            </div>
+
+            <ul id="task-list" class="task-list" aria-live="polite"></ul>
+
+            <div id="empty-state" class="empty-state hidden">
+              <p id="empty-state-title" class="empty-state__title">No tasks match your view</p>
+              <p id="empty-state-body" class="empty-state__body">
+                Add a task above or clear your current filter.
+              </p>
+            </div>
+          </section>
+        </div>
+
+        <div class="insights-grid">
+          <section class="panel insights-panel" aria-labelledby="insights-heading">
+            <div class="panel-header">
+              <div>
+                <h2 id="insights-heading" class="panel-title">Progress &amp; History</h2>
+                <p id="goal-summary-text" class="panel-subtitle">0 of 8 daily sessions completed</p>
+              </div>
+              <span id="streak-badge" class="streak-badge">0 day streak</span>
+            </div>
+
+            <div class="goal-block">
+              <div class="goal-labels">
+                <span class="goal-labels__title">Daily goal</span>
+                <span id="goal-percent-text" class="goal-labels__pct">0%</span>
+              </div>
+              <div
+                id="goal-progressbar"
+                class="goal-track"
+                role="progressbar"
+                aria-label="Daily focus goal progress"
+                aria-valuemin="0"
+                aria-valuemax="8"
+                aria-valuenow="0"
+              >
+                <div id="goal-fill" class="goal-fill"></div>
+              </div>
+            </div>
+
+            <div class="chart-block">
+              <h3 class="subsection-title">Last 7 days</h3>
+              <ul id="week-chart" class="week-chart" aria-label="Focus sessions over the last 7 days"></ul>
+            </div>
+
+            <div class="log-block">
+              <div class="subsection-header">
+                <h3 class="subsection-title">Recent sessions</h3>
+                <button id="clear-log-btn" class="button button--ghost button--compact hidden" type="button">
+                  Clear log
+                </button>
+              </div>
+              <ul id="session-log-list" class="session-log-list"></ul>
+              <p id="session-log-empty" class="muted-note">
+                Complete a focus session to see it logged here.
+              </p>
+            </div>
+
+            <div class="backup-row">
+              <button id="export-btn" class="button button--secondary" type="button">
+                Export JSON
+              </button>
+              <button id="import-btn" class="button button--secondary" type="button">
+                Import JSON
+              </button>
+              <input
+                id="import-file-input"
+                class="sr-only"
+                type="file"
+                accept="application/json,.json"
+                aria-label="Import Tempo backup JSON file"
+              />
+            </div>
+          </section>
+
+          <section class="panel scratchpad-panel" aria-labelledby="scratchpad-heading">
+            <div class="panel-header">
+              <div>
+                <h2 id="scratchpad-heading" class="panel-title">Scratchpad</h2>
+                <p class="panel-subtitle">Park distracting thoughts and promote them later.</p>
+              </div>
+              <span id="scratchpad-count" class="panel-subtitle">0 notes</span>
+            </div>
+
+            <form id="scratchpad-form" class="scratchpad-form" novalidate>
+              <label class="sr-only" for="scratchpad-input">Quick note</label>
+              <input
+                id="scratchpad-input"
+                class="input"
+                type="text"
+                maxlength="200"
+                aria-label="Quick note"
+                placeholder="Jot down a thought without losing focus..."
+                autocomplete="off"
+              />
+              <button class="button button--secondary" type="submit">Save note</button>
+            </form>
+
+            <ul id="scratchpad-list" class="scratchpad-list" aria-live="polite"></ul>
+
+            <div id="scratchpad-empty" class="empty-state">
+              <p class="empty-state__title">Clear mind</p>
+              <p class="empty-state__body">
+                Capture stray reminders here and turn any note into a task on your next break.
+              </p>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <ul class="shortcut-list" aria-label="Keyboard shortcuts">
+          <li><kbd>Space</kbd> Start or pause</li>
+          <li><kbd>R</kbd> Reset timer</li>
+          <li><kbd>M</kbd> Toggle sound</li>
+          <li><kbd>/</kbd> Search tasks</li>
+          <li><kbd>Esc</kbd> Cancel edit</li>
+        </ul>
+        <p class="footer-note">Saved locally in your browser.</p>
+      </footer>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite">
+      <span id="toast-message"></span>
+      <button id="toast-undo-btn" class="toast__action hidden" type="button">Undo</button>
+    </div>
+
+    <div id="sr-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
